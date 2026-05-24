@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍳 MiMo Recipe Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f5af19, #f12711);
+            min-height: 100vh; color: #333;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; padding: 40px 20px; color: white; }
+        .header h1 { font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .card {
+            background: white; border-radius: 16px; padding: 30px;
+            margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            animation: slideUp 0.5s ease-out;
+        }
+        @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #d35400; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 16px; border: 2px solid #f0f0f0;
+            border-radius: 10px; font-size: 1em;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: #f12711;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .btn {
+            background: linear-gradient(135deg, #f5af19, #f12711);
+            color: white; border: none; padding: 14px 32px; border-radius: 10px;
+            font-size: 1.1em; font-weight: 700; cursor: pointer; width: 100%;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(241,39,17,0.3); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .dietary-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .dietary-tag {
+            padding: 6px 14px; border-radius: 20px; font-size: 0.85em; cursor: pointer;
+            background: #fff3e0; color: #e65100; border: 1px solid #ffcc80;
+            transition: all 0.2s;
+        }
+        .dietary-tag:hover, .dietary-tag.active { background: #f12711; color: white; border-color: #f12711; }
+        .recipe-card {
+            background: #fffaf0; border-radius: 12px; padding: 24px;
+            margin-bottom: 16px; border-left: 5px solid #f5af19;
+        }
+        .recipe-card h3 { color: #d35400; font-size: 1.3em; margin-bottom: 8px; }
+        .recipe-meta { display: flex; gap: 16px; margin: 10px 0; font-size: 0.9em; color: #888; }
+        .recipe-meta span { background: #f5f5f5; padding: 4px 10px; border-radius: 12px; }
+        .ingredients-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; }
+        .ingredients-list li { list-style: none; padding: 4px 0; }
+        .ingredients-list li::before { content: "🥘 "; }
+        .steps-list { counter-reset: step; }
+        .steps-list li { list-style: none; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .steps-list li::before { counter-increment: step; content: "Step " counter(step) ": "; font-weight: 700; color: #f12711; }
+        .nutrition-bar { display: flex; gap: 12px; margin-top: 12px; }
+        .nutrition-item { text-align: center; padding: 8px 14px; background: #fff3e0; border-radius: 10px; }
+        .nutrition-item .value { font-size: 1.2em; font-weight: 700; color: #d35400; }
+        .nutrition-item .label { font-size: 0.75em; color: #888; }
+        .shopping-list { background: #e8f5e9; padding: 16px; border-radius: 12px; margin-top: 12px; }
+        .loading { text-align: center; padding: 40px; }
+        .spinner { border: 4px solid #f0f0f0; border-top: 4px solid #f12711; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .footer { text-align: center; color: rgba(255,255,255,0.7); padding: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍳 MiMo Recipe Generator</h1>
+            <p>What ingredients do you have? Let AI create delicious recipes!</p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom:16px;color:#d35400;">🥘 Your Ingredients</h2>
+            <div class="form-group">
+                <label>Available Ingredients (comma-separated)</label>
+                <textarea id="ingredients" rows="3" placeholder="e.g., chicken, rice, garlic, onion, tomato">chicken, rice, garlic</textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Servings</label>
+                    <input type="number" id="servings" value="2" min="1" max="20">
+                </div>
+                <div class="form-group">
+                    <label>Cuisine Preference</label>
+                    <select id="cuisine">
+                        <option value="">Any Cuisine</option>
+                        <option value="Italian">Italian</option>
+                        <option value="Mexican">Mexican</option>
+                        <option value="Asian">Asian</option>
+                        <option value="American">American</option>
+                        <option value="Mediterranean">Mediterranean</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Dietary Requirements</label>
+                <div class="dietary-tags">
+                    <span class="dietary-tag" onclick="toggleDietary(this)">Vegetarian</span>
+                    <span class="dietary-tag" onclick="toggleDietary(this)">Vegan</span>
+                    <span class="dietary-tag" onclick="toggleDietary(this)">Gluten-Free</span>
+                    <span class="dietary-tag" onclick="toggleDietary(this)">Dairy-Free</span>
+                    <span class="dietary-tag" onclick="toggleDietary(this)">Keto</span>
+                    <span class="dietary-tag" onclick="toggleDietary(this)">High-Protein</span>
+                </div>
+            </div>
+            <button class="btn" id="generateBtn" onclick="generate()">🧑‍🍳 Generate Recipes</button>
+        </div>
+
+        <div id="loadingCard" class="card loading" style="display:none;">
+            <div class="spinner"></div>
+            <p style="color:#f12711;">Chef AI is cooking up recipes...</p>
+        </div>
+
+        <div id="resultCard" style="display:none;"></div>
+
+        <div class="footer">Powered by MiMo V2.5 • Xiaomi MiMo 100T Developer Challenge</div>
+    </div>
+
+    <script>
+    const activeDietary = new Set();
+    function toggleDietary(el) {
+        el.classList.toggle('active');
+        const val = el.textContent.toLowerCase();
+        activeDietary.has(val) ? activeDietary.delete(val) : activeDietary.add(val);
+    }
+
+    async function generate() {
+        const btn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loadingCard');
+        const result = document.getElementById('resultCard');
+        btn.disabled = true; btn.textContent = '⏳ Generating...';
+        loading.style.display = 'block'; result.style.display = 'none';
+
+        const ingredients = document.getElementById('ingredients').value.split(',').map(s=>s.trim()).filter(s=>s);
+        try {
+            const resp = await fetch('/api/generate', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    ingredients, servings: parseInt(document.getElementById('servings').value)||2,
+                    cuisine: document.getElementById('cuisine').value,
+                    dietary: [...activeDietary]
+                })
+            });
+            const data = await resp.json();
+            loading.style.display = 'none';
+            renderResults(data); result.style.display = 'block';
+        } catch(e) { loading.style.display='none'; alert('Error: '+e.message); }
+        btn.disabled = false; btn.textContent = '🧑‍🍳 Generate Recipes';
+    }
+
+    function renderResults(data) {
+        const div = document.getElementById('resultCard');
+        let html = '';
+        (data.recipes || []).forEach(r => {
+            const diff = r.difficulty === 'easy' ? '🟢 Easy' : r.difficulty === 'hard' ? '🔴 Hard' : '🟡 Medium';
+            html += `<div class="card recipe-card">
+                <h3>🍽️ ${r.name}</h3>
+                <p style="color:#666;">${r.description}</p>
+                <div class="recipe-meta">
+                    <span>${diff}</span>
+                    <span>⏱️ Prep: ${r.prep_time}min</span>
+                    <span>🔥 Cook: ${r.cook_time}min</span>
+                    <span>👥 ${r.servings} servings</span>
+                </div>
+                <h4 style="margin-top:16px;">Ingredients</h4>
+                <ul class="ingredients-list">${(r.ingredients||[]).map(i => '<li>'+(typeof i === 'object' ? i.amount+' '+i.unit+' '+i.item : i)+'</li>').join('')}</ul>
+                <h4>Steps</h4>
+                <ol class="steps-list">${(r.steps||[]).map(s => '<li>'+s+'</li>').join('')}</ol>
+                <div class="nutrition-bar">
+                    <div class="nutrition-item"><div class="value">${(r.nutrition||{}).calories||0}</div><div class="label">Calories</div></div>
+                    <div class="nutrition-item"><div class="value">${(r.nutrition||{}).protein_g||0}g</div><div class="label">Protein</div></div>
+                    <div class="nutrition-item"><div class="value">${(r.nutrition||{}).carbs_g||0}g</div><div class="label">Carbs</div></div>
+                    <div class="nutrition-item"><div class="value">${(r.nutrition||{}).fat_g||0}g</div><div class="label">Fat</div></div>
+                </div>
+                ${r.tips && r.tips.length ? '<p style="margin-top:10px;font-size:0.9em;"><strong>💡 Tips:</strong> '+r.tips.join(' • ')+'</p>' : ''}
+                ${r.pairing && r.pairing.length ? '<p style="margin-top:6px;font-size:0.9em;"><strong>🥂 Pairs with:</strong> '+r.pairing.join(', ')+'</p>' : ''}
+            </div>`;
+        });
+        if (data.shopping_list && data.shopping_list.length) {
+            html += `<div class="card shopping-list"><h3>🛒 Shopping List</h3><ul>${data.shopping_list.map(i=>'<li>'+i+'</li>').join('')}</ul></div>`;
+        }
+        div.innerHTML = html;
+    }
+    </script>
+</body>
+</html>
